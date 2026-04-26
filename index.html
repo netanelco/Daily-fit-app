@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>אימון יומי</title>
+  <meta name="description" content="עקוב אחרי האימונים היומיים שלך" />
+  <meta name="theme-color" content="#1D9E75" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="אימון יומי" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Rubik+Mono+One&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green: #1D9E75; --green-dark: #0F6E56; --green-light: #E1F5EE;
+      --amber: #FAC775; --amber-dark: #633806; --amber-light: #FAEEDA;
+      --red: #E24B4A; --red-light: #FCEBEB;
+      --bg: #ffffff; --bg2: #f5f5f3; --bg3: #ebebea;
+      --text: #1a1a18; --text2: #666660; --text3: #999994;
+      --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+      --radius: 10px; --radius-lg: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a; --bg2: #272725; --bg3: #323230;
+        --text: #f0ede8; --text2: #a8a49e; --text3: #6b6864;
+        --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+        --green-light: #0a3d2b;
+      }
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Rubik', sans-serif; }
+    body { overflow-x: hidden; }
+    .app { max-width: 480px; margin: 0 auto; padding: env(safe-area-inset-top, 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 32px); min-height: 100vh; }
+
+    .header { text-align: center; margin-bottom: 20px; padding-top: 8px; position: relative; }
+    .header h1 { font-family: 'Rubik Mono One', monospace; font-size: 24px; color: var(--text); }
+    .header p { font-size: 13px; color: var(--text2); margin-top: 4px; }
+    .edit-toggle { position: absolute; left: 0; top: 8px; background: none; border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 6px 12px; font-size: 13px; font-family: 'Rubik', sans-serif; color: var(--text2); cursor: pointer; }
+
+    .date-strip { background: var(--bg2); border-radius: var(--radius-lg); padding: 12px 16px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; border: 0.5px solid var(--border); }
+    .date-label { font-size: 15px; font-weight: 500; }
+    .date-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .streak-badge { background: var(--amber); border-radius: 20px; padding: 5px 14px; font-size: 13px; font-weight: 500; color: var(--amber-dark); }
+
+    .rank-card { border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 14px; border: 0.5px solid var(--border); background: var(--bg); }
+    .rank-row { display: flex; align-items: center; gap: 14px; }
+    .rank-icon { font-size: 30px; width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; background: var(--bg2); border-radius: var(--radius); border: 0.5px solid var(--border); flex-shrink: 0; }
+    .rank-name { font-size: 17px; font-weight: 500; }
+    .rank-xp { font-size: 12px; color: var(--text2); margin-top: 3px; }
+    .progress-bar { margin-top: 8px; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 3px; background: var(--green); transition: width 0.5s ease; }
+
+    .week-strip { display: flex; gap: 6px; margin-bottom: 16px; }
+    .day-cell { flex: 1; text-align: center; }
+    .day-label { font-size: 11px; color: var(--text3); margin-bottom: 5px; }
+    .day-dot { width: 100%; aspect-ratio: 1; border-radius: 50%; border: 0.5px solid var(--border2); background: var(--bg2); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+    .day-dot.done { background: var(--green); border-color: var(--green-dark); color: white; }
+    .day-dot.today { border: 2px solid var(--green); }
+    .day-dot.partial { background: var(--amber); border-color: #BA7517; }
+
+    .section-title { font-size: 12px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+
+    .exercises { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .exercise-item { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; align-items: center; gap: 14px; cursor: pointer; transition: background 0.15s; -webkit-tap-highlight-color: transparent; user-select: none; }
+    .exercise-item:active { background: var(--bg2); }
+    .exercise-item.checked { border-color: var(--green-dark); background: var(--green-light); }
+    .exercise-emoji { font-size: 20px; width: 28px; text-align: center; flex-shrink: 0; }
+    .exercise-name { font-size: 15px; font-weight: 500; flex: 1; }
+    .exercise-item.checked .exercise-name { color: var(--green-dark); }
+    .exercise-check { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--border2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; color: transparent; transition: all 0.2s; }
+    .exercise-item.checked .exercise-check { background: var(--green); border-color: var(--green-dark); color: white; }
+
+    .complete-btn { width: 100%; padding: 16px; border-radius: var(--radius); border: none; background: var(--green); color: white; font-size: 17px; font-weight: 500; font-family: 'Rubik', sans-serif; cursor: pointer; transition: opacity 0.2s, transform 0.1s; margin-bottom: 20px; -webkit-tap-highlight-color: transparent; }
+    .complete-btn:active { transform: scale(0.98); }
+    .complete-btn:disabled { background: var(--bg3); color: var(--text3); cursor: default; }
+
+    .divider { height: 0.5px; background: var(--border); margin: 16px 0; }
+
+    .rank-milestones { display: flex; flex-direction: column; gap: 8px; }
+    .milestone-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--radius); border: 0.5px solid var(--border); background: var(--bg2); }
+    .milestone-item.achieved { background: #EAF3DE; border-color: #3B6D11; }
+    @media (prefers-color-scheme: dark) { .milestone-item.achieved { background: #0d2e0d; border-color: #1D9E75; } }
+    .milestone-icon { font-size: 20px; width: 28px; text-align: center; }
+    .milestone-name { font-size: 14px; font-weight: 500; flex: 1; }
+    .milestone-item.achieved .milestone-name { color: var(--green); }
+    .milestone-req { font-size: 12px; color: var(--text2); }
+
+    /* EDIT PANEL */
+    .edit-panel { background: var(--bg2); border: 0.5px solid var(--border2); border-radius: var(--radius-lg); padding: 14px; margin-bottom: 14px; display: none; }
+    .edit-panel.open { display: block; }
+    .edit-panel-title { font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+    .edit-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .edit-row { display: flex; align-items: center; gap: 8px; }
+    .edit-emoji-input { width: 46px; height: 40px; text-align: center; font-size: 20px; border: 0.5px solid var(--border2); border-radius: var(--radius); background: var(--bg); color: var(--text); font-family: 'Rubik', sans-serif; }
+    .edit-name-input { flex: 1; height: 40px; padding: 0 12px; border: 0.5px solid var(--border2); border-radius: var(--radius); background: var(--bg); color: var(--text); font-size: 14px; font-family: 'Rubik', sans-serif; direction: rtl; }
+    .edit-emoji-input:focus, .edit-name-input:focus { outline: none; border-color: var(--green); }
+    .del-btn { width: 34px; height: 34px; border-radius: 50%; border: 0.5px solid var(--border2); background: none; color: var(--text2); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .del-btn:active { background: var(--red-light); color: var(--red); }
+    .add-ex-btn { width: 100%; padding: 9px; border-radius: var(--radius); border: 0.5px dashed var(--border2); background: none; font-size: 14px; font-family: 'Rubik', sans-serif; color: var(--text2); cursor: pointer; margin-bottom: 10px; }
+    .save-btn { width: 100%; padding: 10px; border-radius: var(--radius); border: none; background: var(--green); color: white; font-size: 15px; font-weight: 500; font-family: 'Rubik', sans-serif; cursor: pointer; }
+
+    /* TOAST */
+    .toast { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); left: 50%; transform: translateX(-50%) translateY(100px); background: var(--bg); border: 0.5px solid var(--border2); border-radius: var(--radius-lg); padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.35s cubic-bezier(.34,1.56,.64,1); z-index: 999; white-space: nowrap; box-shadow: 0 4px 20px rgba(0,0,0,0.12); }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <button class="edit-toggle" onclick="toggleEdit()">✎ ערוך</button>
+    <h1>אימון יומי</h1>
+    <p>כל יום שעושים זה ניצחון</p>
+  </div>
+
+  <div class="date-strip">
+    <div>
+      <div class="date-label" id="today-label"></div>
+      <div class="date-sub" id="date-sub"></div>
+    </div>
+    <div class="streak-badge">⚡ <span id="streak-num">0</span> ימים ברצף</div>
+  </div>
+
+  <div class="rank-card">
+    <div class="rank-row">
+      <div class="rank-icon" id="rank-icon">🥉</div>
+      <div style="flex:1">
+        <div class="rank-name" id="rank-name">מתחיל</div>
+        <div class="rank-xp" id="rank-xp"></div>
+        <div class="progress-bar"><div class="progress-fill" id="rank-progress" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="week-strip" id="week-strip"></div>
+
+  <div class="edit-panel" id="edit-panel">
+    <div class="edit-panel-title">✎ עריכת תרגילים</div>
+    <div class="edit-list" id="edit-list"></div>
+    <button class="add-ex-btn" onclick="addEditRow()">+ הוסף תרגיל</button>
+    <button class="save-btn" onclick="saveExercises()">שמור שינויים</button>
+  </div>
+
+  <div class="section-title">תרגילי היום</div>
+  <div class="exercises" id="exercises"></div>
+  <button class="complete-btn" id="complete-btn" disabled onclick="completeDay()">סמן יום כהושלם</button>
+
+  <div class="divider"></div>
+  <div class="section-title">דירוגים</div>
+  <div class="rank-milestones" id="milestones"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_EXERCISES = [
+  { id: 'pushups', name: '20 שכיבות שמיכה', emoji: '💪' },
+  { id: 'squats', name: '30 סקוואטים', emoji: '🏋️' },
+  { id: 'plank', name: 'פלאנק דקה', emoji: '⚡' },
+  { id: 'jumps', name: '50 קפיצות', emoji: '🦘' },
+  { id: 'situps', name: '20 כפיפות בטן', emoji: '🏃' },
+];
+const RANKS = [
+  { name: 'מתחיל', icon: '🥉', minStars: 0, req: 'השלם 7 ימים' },
+  { name: 'לוחם', icon: '🥈', minStars: 7, req: 'השלם 30 ימים' },
+  { name: 'אלוף', icon: '🏆', minStars: 30, req: 'השלם 60 ימים' },
+  { name: 'מאסטר', icon: '🥇', minStars: 60, req: 'השלם 100 ימים' },
+  { name: 'אגדה', icon: '👑', minStars: 100, req: 'GOAT' },
+];
+const DAYS = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const DAYS_S = ['א','ב','ג','ד','ה','ו','ש'];
+const MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+
+const getState = () => { try { return JSON.parse(localStorage.getItem('fs2') || 'null') || { checked:{}, completedDays:[], stars:0 }; } catch { return { checked:{}, completedDays:[], stars:0 }; }};
+const saveState = s => { try { localStorage.setItem('fs2', JSON.stringify(s)); } catch {} };
+const getExercises = () => { try { const e = JSON.parse(localStorage.getItem('fsex') || 'null'); return e && e.length ? e : DEFAULT_EXERCISES; } catch { return DEFAULT_EXERCISES; }};
+const saveExList = l => { try { localStorage.setItem('fsex', JSON.stringify(l)); } catch {} };
+const getTodayKey = () => new Date().toISOString().split('T')[0];
+const getWeekKeys = () => { const t = new Date(), d = t.getDay(), k = []; for (let i=0;i<7;i++){const x=new Date(t);x.setDate(t.getDate()-d+i);k.push(x.toISOString().split('T')[0]);}return k; };
+const getStreak = days => { if (!days.length) return 0; const s=[...days].sort().reverse(); let streak=0,cur=new Date();cur.setHours(0,0,0,0); for(const d of s){const dd=new Date(d);dd.setHours(0,0,0,0);const diff=Math.round((cur-dd)/86400000);if(diff===streak){streak++;cur=dd;}else break;}return streak;};
+const getRank = stars => { let r=RANKS[0]; for(const x of RANKS){if(stars>=x.minStars)r=x;}return r;};
+const getNextRank = stars => { for(const x of RANKS){if(stars<x.minStars)return x;}return null;};
+
+let editOpen = false;
+
+function toggleEdit() {
+  editOpen = !editOpen;
+  document.getElementById('edit-panel').classList.toggle('open', editOpen);
+  document.querySelector('.edit-toggle').textContent = editOpen ? '✕ סגור' : '✎ ערוך';
+  if (editOpen) renderEditList();
+}
+
+function renderEditList() {
+  const list = document.getElementById('edit-list');
+  list.innerHTML = '';
+  getExercises().forEach((ex, i) => {
+    const row = document.createElement('div');
+    row.className = 'edit-row';
+    row.innerHTML = `<input class="edit-emoji-input" type="text" value="${ex.emoji}" maxlength="2"/><input class="edit-name-input" type="text" value="${ex.name}" placeholder="שם התרגיל"/><button class="del-btn" onclick="delRow(this)">✕</button>`;
+    list.appendChild(row);
+  });
+}
+
+function addEditRow() {
+  const list = document.getElementById('edit-list');
+  const row = document.createElement('div');
+  row.className = 'edit-row';
+  row.innerHTML = `<input class="edit-emoji-input" type="text" value="🏋️" maxlength="2"/><input class="edit-name-input" type="text" value="" placeholder="שם התרגיל"/><button class="del-btn" onclick="delRow(this)">✕</button>`;
+  list.appendChild(row);
+  row.querySelector('.edit-name-input').focus();
+}
+
+function delRow(btn) {
+  const list = document.getElementById('edit-list');
+  if (list.children.length <= 1) { showToast('חייב להיות לפחות תרגיל אחד'); return; }
+  btn.closest('.edit-row').remove();
+}
+
+function saveExercises() {
+  const rows = document.querySelectorAll('#edit-list .edit-row');
+  const newList = []; let valid = true;
+  rows.forEach((row, i) => {
+    const emoji = row.querySelector('.edit-emoji-input').value.trim() || '🏋️';
+    const name = row.querySelector('.edit-name-input').value.trim();
+    if (!name) { valid = false; row.querySelector('.edit-name-input').style.borderColor = '#E24B4A'; return; }
+    row.querySelector('.edit-name-input').style.borderColor = '';
+    newList.push({ id: 'ex_' + i + '_' + Date.now(), name, emoji });
+  });
+  if (!valid) { showToast('נא למלא את שמות כל התרגילים'); return; }
+  saveExList(newList);
+  toggleEdit();
+  render();
+  showToast('✓ התרגילים עודכנו');
+}
+
+function toggleExercise(id) {
+  const state = getState(), key = getTodayKey();
+  if (state.completedDays.includes(key)) return;
+  if (!state.checked[key]) state.checked[key] = {};
+  state.checked[key][id] = !state.checked[key][id];
+  saveState(state); render();
+}
+
+function completeDay() {
+  const state = getState(), key = getTodayKey();
+  if (state.completedDays.includes(key)) return;
+  state.completedDays.push(key);
+  state.stars = (state.stars || 0) + 1;
+  const streak = getStreak(state.completedDays);
+  let bonus = '';
+  if (streak === 7) { state.stars += 3; bonus = ' +3 בונוס שבוע!'; }
+  else if (streak === 30) { state.stars += 10; bonus = ' +10 בונוס חודש!'; }
+  saveState(state); render();
+  showToast('⭐ כוכב הושג!' + bonus + ' סה"כ ' + state.stars);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function render() {
+  const state = getState(), exercises = getExercises();
+  const todayKey = getTodayKey(), weekKeys = getWeekKeys(), today = new Date();
+
+  document.getElementById('today-label').textContent = 'יום ' + DAYS[today.getDay()];
+  document.getElementById('date-sub').textContent = today.getDate() + ' ' + MONTHS[today.getMonth()];
+  document.getElementById('streak-num').textContent = getStreak(state.completedDays);
+
+  const rank = getRank(state.stars), next = getNextRank(state.stars);
+  document.getElementById('rank-icon').textContent = rank.icon;
+  document.getElementById('rank-name').textContent = rank.name;
+  if (next) {
+    document.getElementById('rank-xp').textContent = state.stars + ' כוכבים — עוד ' + (next.minStars - state.stars) + ' לדרגה הבאה';
+    document.getElementById('rank-progress').style.width = Math.round(((state.stars - rank.minStars) / (next.minStars - rank.minStars)) * 100) + '%';
+  } else {
+    document.getElementById('rank-xp').textContent = 'דרגה מקסימלית! ' + state.stars + ' כוכבים';
+    document.getElementById('rank-progress').style.width = '100%';
+  }
+
+  const ws = document.getElementById('week-strip'); ws.innerHTML = '';
+  weekKeys.forEach((key, i) => {
+    const isDone = state.completedDays.includes(key), isToday = key === todayKey;
+    const checked = state.checked[todayKey] || {};
+    const isPartial = isToday && !isDone && exercises.some(ex => checked[ex.id]);
+    const cell = document.createElement('div'); cell.className = 'day-cell';
+    const cls = isDone ? 'done' : isPartial ? 'partial' : '';
+    cell.innerHTML = `<div class="day-label">${DAYS_S[i]}</div><div class="day-dot ${cls}${isToday?' today':''}">${isDone?'✓':''}</div>`;
+    ws.appendChild(cell);
+  });
+
+  const todayChecked = state.checked[todayKey] || {};
+  const alreadyDone = state.completedDays.includes(todayKey);
+  const exContainer = document.getElementById('exercises'); exContainer.innerHTML = '';
+  exercises.forEach(ex => {
+    const isChecked = !!todayChecked[ex.id];
+    const item = document.createElement('div');
+    item.className = 'exercise-item' + (isChecked ? ' checked' : '');
+    item.innerHTML = `<div class="exercise-emoji">${ex.emoji}</div><div class="exercise-name">${ex.name}</div><div class="exercise-check">${isChecked?'✓':''}</div>`;
+    if (!alreadyDone) item.onclick = () => toggleExercise(ex.id);
+    exContainer.appendChild(item);
+  });
+
+  const allDone = exercises.every(ex => todayChecked[ex.id]);
+  const btn = document.getElementById('complete-btn');
+  if (alreadyDone) { btn.disabled = true; btn.textContent = '✓ היום הושלם!'; }
+  else if (allDone) { btn.disabled = false; btn.textContent = 'סמן יום כהושלם ⭐'; }
+  else { btn.disabled = true; btn.textContent = `עוד ${exercises.filter(ex=>!todayChecked[ex.id]).length} תרגילים לסיום`; }
+
+  const ms = document.getElementById('milestones'); ms.innerHTML = '';
+  RANKS.forEach(r => {
+    const achieved = state.stars >= r.minStars;
+    const item = document.createElement('div');
+    item.className = 'milestone-item' + (achieved ? ' achieved' : '');
+    item.innerHTML = `<div class="milestone-icon">${r.icon}</div><div class="milestone-name">${r.name}</div><div class="milestone-req">${r.req}</div>`;
+    ms.appendChild(item);
+  });
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+render();
+</script>
+</body>
+</html>
